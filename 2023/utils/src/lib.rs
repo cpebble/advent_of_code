@@ -3,6 +3,7 @@ use std::fmt::Display;
 use std::fs::File;
 use std::io::Read;
 use std::path::Path;
+use std::hash::{DefaultHasher, Hash, Hasher};
 
 //static PROD: bool = false;
 //static DAY: &str = "day1";
@@ -356,6 +357,46 @@ where
 
 pub fn determinant_2x2(a: isize, b: isize, c: isize, d: isize) -> isize{
     (a * d) - (b * c)
+}
+
+// impl Iterator<Item = (usize, usize)> + '_ {
+pub fn head_tail<A>(mut obj: impl Iterator<Item = A>) -> Option<(A, Option<Vec<A>>)> {
+    match obj.next() {
+        None => None,
+        Some(el) => {
+            let rest: Vec<A> = obj.collect();
+            if rest.len() == 0 {
+                Some((el, None))
+            } else {
+                Some((el, Some(rest)))
+            }
+        }
+    }
+}
+pub fn head_tail_panic<A>(obj: impl Iterator<Item = A>) -> (A, Vec<A>) {
+    match head_tail(obj) {
+        None => panic!("List was empty"),
+        Some ((_, None)) => panic!("List had only head"),
+        Some ((h, Some(t))) => (h, t)
+    }
+}
+
+// Hashes a string
+// Used to avoid string copying when names are used often 
+// and I want to avoid all the string copying
+pub fn name_to_id(nm: &str) -> u64 {
+    let mut s = DefaultHasher::new();
+    nm.hash(&mut s);
+    s.finish()
+}
+
+pub fn lookup<'a, A: Eq, B>(table: &'a Vec<(A, B)>, query: &A) -> Option<&'a B> {
+    for (k, v) in table {
+        if k == query {
+            return Some(v)
+        }
+    }
+    return None
 }
 
 #[cfg(test)]
