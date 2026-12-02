@@ -1,32 +1,44 @@
 use regex::Regex;
 use std::env;
+use std::error::Error;
 use std::fmt::Display;
 use std::fs::File;
 use std::hash::{DefaultHasher, Hash, Hasher};
-use std::io::Read;
+use std::io::{Read, stdin};
 use std::path::Path;
 
-pub fn load_input(day: &str) -> String {
+fn find_file(day: &str) -> String {
     let prod = match env::var("AOC_PROD") {
         Ok(v) if v == "0" => false,
         Ok(v) if v == "false" => false,
         Ok(_) => true,
-        Err(_) => false
+        Err(_) => false,
     };
-    let path: String = match prod {
+    let fixed_fpath = match prod {
         true => format!("inputs/{}.input", day),
         false => format!("inputs/{}.example", day),
     };
-    let mut file = match File::open(Path::new(&path)) {
-        Ok(s) => s,
-        Err(why) => panic!("Error in reading {path}\n{why}\n"),
-    };
-    let mut out = String::new();
-    match file.read_to_string(&mut out) {
-        Ok(_) => (),
-        Err(why) => panic!("BBBBBBBBB {}\n", why),
+    let fpath = env::var("AOC_IN").unwrap_or(fixed_fpath);
+
+    let mut in_buffer = String::new();
+    if fpath == "stdin" {
+        stdin()
+            .read_to_string(&mut in_buffer)
+            .expect("Couldn't read stdin");
+    } else {
+        match File::open(Path::new(&fpath)) {
+            Ok(mut f) => f
+                .read_to_string(&mut in_buffer)
+                .expect("Couldn't read stdin"),
+            Err(e) => panic!("File {} err {}", fpath, e),
+        };
     }
-    out
+    in_buffer
+}
+
+pub fn load_input(day: &str) -> String {
+    let file = find_file(day);
+    file
 }
 
 #[derive(Eq, PartialEq, Hash, Debug)]

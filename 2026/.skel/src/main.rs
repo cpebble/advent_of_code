@@ -1,4 +1,5 @@
 use utils;
+use std::fmt::Display;
 
 fn main() {
     let inp = utils::load_input("{{DAY}}");
