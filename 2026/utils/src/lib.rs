@@ -230,14 +230,14 @@ impl From<char> for Tile {
             '\\' => Tile::BSlash,
             '-' => Tile::Dash,
             '|' => Tile::Pipe,
-            _ => todo!(),
+            c => panic!("Unknown tile '{c}'"),
         }
     }
 }
 
-impl Into<char> for Tile {
-    fn into(self: Tile) -> char {
-        match self {
+impl From<Tile> for char {
+    fn from(val: Tile) -> Self {
+        match val {
             Tile::Hash => '#',
             Tile::Dot => '.',
             Tile::QMark => '?',
@@ -249,9 +249,9 @@ impl Into<char> for Tile {
         }
     }
 }
-impl Into<char> for &Tile {
-    fn into(self) -> char {
-        match self {
+impl From<&Tile> for char {
+    fn from(val: &Tile) -> Self {
+        match val {
             Tile::Hash => '#',
             Tile::Dot => '.',
             Tile::QMark => '?',
@@ -297,11 +297,11 @@ pub fn load_2darr(inp: &str) -> Maze {
     for l in inp.lines() {
         arr.push(Vec::from(l));
     }
-    return Maze {
+    Maze {
         height,
         width,
         maze: arr,
-    };
+    }
 }
 pub fn load_2d_tile_arr(inp: &str) -> TMaze {
     let height: usize = inp.lines().count();
@@ -310,11 +310,11 @@ pub fn load_2d_tile_arr(inp: &str) -> TMaze {
     for l in inp.lines() {
         arr.push(l.chars().map(Tile::from).collect())
     }
-    return TMaze {
+    TMaze {
         height,
         width,
         maze: arr,
-    };
+    }
 }
 pub const COMPASS_DIRECTIONS: [(i32, i32); 4] = [(-1, 0), (0, 1), (1, 0), (0, -1)];
 pub const GRID_DIRECTIONS: [(i32, i32); 8] = [
