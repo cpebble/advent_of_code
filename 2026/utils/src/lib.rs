@@ -7,6 +7,8 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io::{Read, stdin};
 use std::path::Path;
 
+pub mod color;
+
 fn find_file(day: &str) -> String {
     let prod = match env::var("AOC_PROD") {
         Ok(v) if v == "0" => false,
