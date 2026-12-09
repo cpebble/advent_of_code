@@ -1,3 +1,4 @@
+use std::collections::{HashSet, VecDeque};
 use std::fmt::Display;
 use std::rc::Rc;
 use utils;
@@ -116,6 +117,26 @@ fn parse<A>(parser: ParserFn<A>, line: &str) -> Result<A, ParseErr> {
     Ok(a)
 }
 
+impl Button {
+    fn eval(&self, val: Number) -> Number {
+        let x = match self {
+            Button::Append(v2) if val == 0 => *v2,
+            Button::Append(v2) => val * 10 + v2,
+            Button::Mul(v2) => val * v2,
+            Button::Div(v2) => val / v2,
+            Button::Replace(v2, v3) => val
+                .to_string()
+                .replace(&v2.to_string(), &v3.to_string())
+                .parse()
+                .unwrap(),
+            Button::Octal => format!("{val:o}").parse().unwrap(),
+            Button::Bksp => val / 10,
+        };
+        // Ignore instructions
+        if x > 9999 { val } else { x }
+    }
+}
+
 impl From<&str> for Button {
     fn from(value: &str) -> Self {
         match parse(parse_op, value) {
@@ -129,22 +150,57 @@ struct State {
     buttons: Vec<Button>,
     display: Number,
 }
+
+fn init(display: Number, b: Button) -> State {
+    State {
+        display,
+        buttons: vec![b],
+    }
+}
 fn main() {
     let inp = utils::load_input("day5");
     println!("Part 1: {}", p1(&inp));
     println!("Part 2: {}", p2(&inp));
 }
+
+fn stepmany(S: HashSet<usize>, btns: &[Button]) -> HashSet<usize> {
+    S.iter()
+        .flat_map(|s| btns.iter().map(|b| b.eval(*s)).collect::<Vec<usize>>())
+        .collect()
+}
 fn p1(inp: &str) -> impl Display {
-    let btns: Vec<Button> = inp
-        .trim()
-        .split(" ")
-        .map(|c| c.into())
-        .collect();
+    // List of buttons
+    let btns: Vec<Button> = inp.trim().split(" ").map(|c| c.into()).collect();
     println!("{:#?}", btns);
-    0
+    // Get list of possible states
+    let mut S: HashSet<Number> = HashSet::from([0]);
+
+    const N: Number = 3;
+    for i in 0..N {
+        //println!("{S:#?}");
+        S = stepmany(S, &btns)
+    }
+    //println!("{S:#?}");
+    S.iter().sum::<usize>()
 }
 fn p2(inp: &str) -> impl Display {
-    0
+    let btns: Vec<Button> = inp.trim().split(" ").map(|c| c.into()).collect();
+    let mut S: HashSet<Number> = HashSet::from([0]);
+    let mut Q: VecDeque<usize> = VecDeque::from([0]);
+    let mut sum = 0;
+    while !Q.is_empty() {
+        let v = Q.pop_front().unwrap();
+        for b in &btns {
+            let v2 = b.eval(v);
+            if S.contains(&v2) {
+                continue;
+            }
+            sum += v2;
+            S.insert(v2);
+            Q.push_back(v2);
+        }
+    }
+    sum
 }
 
 #[cfg(test)]
@@ -159,5 +215,13 @@ mod tests {
         assert_eq!(Ok(Button::Div(2)), parse(parse_op, "[/2]"));
         assert_eq!(Ok(Button::Replace(2, 4)), parse(parse_op, "[2->4]"));
         assert_eq!(Ok(Button::Append(2)), parse(parse_op, "[2]"));
+    }
+
+    #[test]
+    fn evaltest() {
+        assert_eq!(3, Button::Append(3).eval(0));
+        assert_eq!(33, Button::Append(3).eval(3));
+        assert_eq!(808, Button::Replace(1, 8).eval(101));
+        assert_eq!(16, Button::Div(7).eval(118))
     }
 }
